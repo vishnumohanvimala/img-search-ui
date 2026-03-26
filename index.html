@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VisionSearch | AI Asset Manager</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .custom-scrollbar::-webkit-scrollbar { width: 5px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #fdba74; border-radius: 10px; }
+        .range-slider { -webkit-appearance: none; height: 4px; background: #fed7aa; border-radius: 5px; outline: none; }
+        .range-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; background: #f97316; border-radius: 50%; cursor: pointer; }
+        
+        /* Dropdown Animation */
+        .dropdown-animate { transform-origin: top right; transition: all 0.2s ease-out; }
+        .hidden-scale { opacity: 0; transform: scale(0.95) translateY(-10px); pointer-events: none; }
+        
+        .media-card img, .media-card video { opacity: 0; transition: opacity 0.4s ease-in; }
+        .media-card img.loaded, .media-card video.loaded { opacity: 1; }
+        
+        @keyframes pulse-red {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+        .recording-active { animation: pulse-red 1.5s infinite; color: #ef4444 !important; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .spinner { animation: spin 1s linear infinite; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 h-screen flex flex-col overflow-hidden">
+
+    <header class="flex items-center justify-between px-8 py-3 bg-white border-b border-slate-200 z-40 shadow-sm relative">
+        <div class="flex items-center space-x-3">
+            <img src="img/Link_margin.png" class="h-8 w-auto object-contain" alt="Logo">
+            <span class="text-xl font-extrabold tracking-tight uppercase leading-none">
+                <span class="text-orange-500">Image Search Engine</span>
+            </span>
+        </div>
+
+        <div class="flex items-center space-x-6">
+            <button id="mainIdxBtn" onclick="toggleModal()" class="bg-orange-500 hover:bg-orange-600 text-white px-5 py-2 rounded-full font-bold text-sm shadow-md transition-all flex items-center">
+                <i class="fas fa-plus-circle mr-2" id="plusIcon"></i>
+                <i class="fas fa-circle-notch spinner mr-2 hidden" id="spinnerIcon"></i>
+                <span>Index Media</span>
+            </button>
+
+            <div class="relative">
+                <div id="userMenuBtn" class="flex items-center space-x-3 border-l pl-6 border-slate-200 cursor-pointer group">
+                    <div class="text-right hidden sm:block">
+                        <p class="text-xs font-black text-slate-800 leading-tight group-hover:text-orange-500 transition-colors">Admin User</p>
+                        <p class="text-[10px] text-slate-400 font-bold uppercase tracking-tighter">Pro Plan</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-full bg-slate-100 border-2 border-white shadow-sm flex items-center justify-center overflow-hidden group-hover:border-orange-200 transition-all">
+                        <i class="fas fa-user text-slate-400 group-hover:text-orange-500"></i>
+                    </div>
+                    <i class="fas fa-chevron-down text-[10px] text-slate-300 group-hover:text-orange-500 transition-transform" id="userChevron"></i>
+                </div>
+
+                <div id="userDropdown" class="absolute right-0 mt-3 w-52 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 z-50 dropdown-animate hidden-scale">
+                    <div class="px-4 py-2 border-b border-slate-50 mb-1">
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Account</p>
+                    </div>
+                    <a href="/settings" class="flex items-center space-x-3 px-4 py-3 text-sm font-bold text-slate-600 hover:bg-orange-50 hover:text-orange-600 transition-colors">
+                        <i class="fas fa-cog opacity-50 w-4"></i>
+                        <span>Account Settings</span>
+                    </a>
+                    <a href="/billing" class="flex items-center space-x-3 px-4 py-3 text-sm font-bold text-slate-600 hover:bg-orange-50 hover:text-orange-600 transition-colors">
+                        <i class="fas fa-credit-card opacity-50 w-4"></i>
+                        <span>Billing & Plan</span>
+                    </a>
+                    <div class="h-px bg-slate-100 my-1"></div>
+                    <button onclick="handleLogout()" class="w-full flex items-center space-x-3 px-4 py-3 text-sm font-bold text-red-500 hover:bg-red-50 transition-colors">
+                        <i class="fas fa-sign-out-alt w-4"></i>
+                        <span>Log Out</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="flex flex-1 overflow-hidden">
+        <aside class="w-72 bg-white border-r border-slate-200 flex flex-col z-20">
+            <div class="p-5 flex-1 overflow-hidden flex flex-col">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Recent Activity</h3>
+                    <button onclick="clearHistory()" id="clear-btn" class="text-[10px] text-orange-500 font-black hidden hover:underline">CLEAR</button>
+                </div>
+                <ul id="recent-list" class="space-y-2 overflow-y-auto custom-scrollbar flex-1"></ul>
+            </div>
+            
+            <div class="p-5 border-t bg-slate-50/50 space-y-5">
+                <h3 class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Search Settings</h3>
+                <div>
+                    <div class="flex justify-between mb-2"><label class="text-[11px] font-bold">Max Results</label><span id="topKVal" class="text-xs font-bold text-orange-600 bg-orange-50 px-2 rounded">20</span></div>
+                    <input type="range" id="topKInput" min="1" max="100" value="20" class="range-slider w-full" oninput="document.getElementById('topKVal').innerText = this.value">
+                </div>
+                <div>
+                    <div class="flex justify-between mb-2"><label class="text-[11px] font-bold">Strictness</label><span id="thrVal" class="text-xs font-bold text-orange-600 bg-orange-50 px-2 rounded">100</span></div>
+                    <input type="range" id="thresholdInput" min="0" max="300" value="100" class="range-slider w-full" oninput="document.getElementById('thrVal').innerText = this.value">
+                </div>
+            </div>
+        </aside>
+
+        <main class="flex-1 flex flex-col overflow-hidden">
+            <div class="py-10 px-8 flex flex-col items-center bg-slate-50/50">
+                <div class="flex space-x-8 mb-6">
+                    <label class="cursor-pointer font-bold text-sm">
+                        <input type="radio" name="searchType" value="image" checked class="hidden peer">
+                        <span class="text-slate-400 peer-checked:text-orange-500 border-b-2 border-transparent peer-checked:border-orange-500 pb-1 transition-all"><i class="fas fa-image mr-1"></i> Images</span>
+                    </label>
+                    <label class="cursor-pointer font-bold text-sm">
+                        <input type="radio" name="searchType" value="video" class="hidden peer">
+                        <span class="text-slate-400 peer-checked:text-orange-500 border-b-2 border-transparent peer-checked:border-orange-500 pb-1 transition-all"><i class="fas fa-film mr-1"></i> Videos</span>
+                    </label>
+                </div>
+                
+                <div class="relative w-full max-w-2xl flex items-center group">
+                    <input type="text" id="searchInput" placeholder="Describe what you are looking for..." class="w-full bg-white border-2 border-slate-100 rounded-2xl py-5 pl-14 pr-48 focus:outline-none focus:border-orange-300 shadow-xl shadow-slate-200/40 text-lg transition-all">
+                    <i class="fas fa-search absolute left-6 text-slate-300 group-focus-within:text-orange-400"></i>
+                    
+                    <button onclick="startVoiceSearch()" id="voiceBtn" class="absolute right-32 text-slate-300 hover:text-orange-500 transition-colors p-2">
+                        <i class="fas fa-microphone text-xl"></i>
+                    </button>
+
+                    <button onclick="handleSearch()" class="absolute right-3 bg-orange-500 text-white px-8 py-3 rounded-xl font-bold hover:bg-orange-600 active:scale-95 transition-all shadow-lg shadow-orange-500/20">Find</button>
+                </div>
+                <p id="voiceStatus" class="text-[10px] font-bold text-slate-400 mt-2 h-4 uppercase tracking-widest"></p>
+            </div>
+
+            <div class="flex-1 overflow-y-auto custom-scrollbar p-10">
+                <div id="results-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
+                    <div class="col-span-full py-20 text-center text-slate-300">
+                        <i class="fas fa-search text-6xl mb-4 opacity-10"></i>
+                        <p class="font-bold opacity-30">Enter a query or use voice to start</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="indexModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm hidden items-center justify-center z-50">
+        <div class="bg-white rounded-3xl p-8 max-w-sm w-full shadow-2xl border border-orange-50">
+            <h2 class="text-xl font-black mb-2">Index Media</h2>
+            <p class="text-xs text-slate-400 mb-6 text-center">Update your local library index.</p>
+            <div class="flex bg-slate-100 p-1 rounded-xl mb-4">
+                <label class="flex-1">
+                    <input type="radio" name="indexType" value="image" checked class="hidden peer">
+                    <div class="text-center py-2 text-xs font-bold rounded-lg cursor-pointer peer-checked:bg-white peer-checked:text-orange-500 peer-checked:shadow-sm transition-all text-slate-500">Images</div>
+                </label>
+                <label class="flex-1">
+                    <input type="radio" name="indexType" value="video" class="hidden peer">
+                    <div class="text-center py-2 text-xs font-bold rounded-lg cursor-pointer peer-checked:bg-white peer-checked:text-orange-500 peer-checked:shadow-sm transition-all text-slate-500">Videos</div>
+                </label>
+            </div>
+            <input type="text" id="indexPath" placeholder="C:/Users/Media/Assets" class="w-full bg-slate-50 border p-4 rounded-xl mb-4 outline-none focus:border-orange-500 text-sm">
+            <button id="idxBtn" onclick="startIndexing()" class="w-full bg-orange-500 text-white py-4 rounded-xl font-bold shadow-lg shadow-orange-200 transition-all active:scale-95">Start Indexing</button>
+            <button onclick="toggleModal()" class="w-full mt-4 text-slate-400 text-xs font-bold hover:text-slate-600">Cancel</button>
+        </div>
+    </div>
+
+    <script>
+        const API = "http://localhost:8000";
+
+        // --- User Dropdown Logic ---
+        const userMenuBtn = document.getElementById('userMenuBtn');
+        const userDropdown = document.getElementById('userDropdown');
+        const userChevron = document.getElementById('userChevron');
+
+        userMenuBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            userDropdown.classList.toggle('hidden-scale');
+            userChevron.classList.toggle('rotate-180');
+        });
+
+        // Close dropdown when clicking elsewhere
+        window.addEventListener('click', () => {
+            userDropdown.classList.add('hidden-scale');
+            userChevron.classList.remove('rotate-180');
+        });
+
+        function handleLogout() {
+            if(confirm("Are you sure you want to log out?")) {
+                alert("Logging out...");
+                // window.location.href = "/login";
+            }
+        }
+
+        // --- Standard Logic ---
+        function toggleModal() { 
+            const m = document.getElementById('indexModal');
+            m.classList.toggle('hidden'); m.classList.toggle('flex'); 
+        }
+
+        function toggleClearBtn() {
+            const list = document.getElementById('recent-list');
+            document.getElementById('clear-btn').classList.toggle('hidden', list.children.length === 0);
+        }
+
+        function renderHistoryItem(q) {
+            const list = document.getElementById('recent-list');
+            const li = document.createElement('li');
+            li.className = "p-3 bg-slate-50 rounded-xl text-[11px] font-bold text-slate-600 truncate hover:bg-orange-50 hover:text-orange-600 cursor-pointer transition border border-transparent hover:border-orange-100 flex items-center group";
+            li.innerHTML = `<i class="fas fa-history mr-2 opacity-50 group-hover:scale-110"></i><span>${q}</span>`;
+            li.onclick = () => { document.getElementById('searchInput').value = q; handleSearch(); };
+            list.prepend(li);
+        }
+
+        function updateHistory(q) {
+            let saved = JSON.parse(localStorage.getItem('search_history') || '[]');
+            saved = [q, ...saved.filter(item => item !== q)].slice(0, 20);
+            localStorage.setItem('search_history', JSON.stringify(saved));
+            document.getElementById('recent-list').innerHTML = '';
+            saved.forEach(item => renderHistoryItem(item));
+            toggleClearBtn();
+        }
+
+        function clearHistory() {
+            localStorage.removeItem('search_history');
+            document.getElementById('recent-list').innerHTML = '';
+            toggleClearBtn();
+        }
+
+        async function handleSearch() {
+            const q = document.getElementById('searchInput').value.trim();
+            const type = document.querySelector('input[name="searchType"]:checked').value;
+            if(!q) return;
+            updateHistory(q);
+            try {
+                const res = await fetch(`${API}/search-${type}s?q=${encodeURIComponent(q)}&top_k=${document.getElementById('topKInput').value}&score_threshold=${document.getElementById('thresholdInput').value}`);
+                const data = await res.json();
+                renderResults(data.results, type);
+            } catch { alert("Backend offline."); }
+        }
+
+        function renderResults(results, type) {
+    const container = document.getElementById('results-container');
+    container.innerHTML = results.length ? '' : '<div class="col-span-full text-center py-20 text-slate-300">No matches found.</div>';
+    
+    results.forEach(item => {
+        const name = type === 'image' ? item.image_path.split(/[\\\\/]/).pop() : `Frame ${item.frame}`;
+        const mediaUrl = `http://127.0.0.1:5500/${item.web_path}`;
+        
+        // Format the score (assuming it's a decimal, e.g., 0.85 -> 85 or just showing the raw number)
+        // Adjust the math if your backend sends scores in a specific range
+        const displayScore = typeof item.score === 'number' ? item.score.toFixed(2) : 'N/A';
+
+        const card = document.createElement('div');
+        card.className = "media-card bg-white p-3 rounded-2xl shadow-sm border border-slate-100 hover:shadow-2xl transition-all group cursor-pointer overflow-hidden";
+        
+        let mediaTag = type === 'image' 
+            ? `<img src="${mediaUrl}" class="w-full h-full object-cover" onload="this.classList.add('loaded')" onerror="this.src='https://placehold.co/600x400?text=Error'">`
+            : `<video src="${mediaUrl}" class="w-full h-full object-cover" muted loop preload="metadata" onmouseover="this.play()" onmouseout="this.pause(); this.currentTime=0;" onloadedmetadata="this.classList.add('loaded')"></video>`;
+
+        card.innerHTML = `
+            <div class="aspect-video bg-slate-100 rounded-xl overflow-hidden relative">
+                <div class="absolute top-2 left-2 z-10 bg-slate-900/60 backdrop-blur-md text-white text-[10px] font-black px-2 py-1 rounded-lg border border-white/20">
+                    <i class="fas fa-bullseye mr-1 text-orange-400"></i>${displayScore}
+                </div>
+                ${mediaTag}
+            </div>
+            <div class="mt-4 px-1">
+                <p class="text-sm font-extrabold text-slate-800 truncate">${name}</p>
+            </div>`;
+            
+        container.appendChild(card);
+    });
+}
+        async function startIndexing() {
+            const path = document.getElementById('indexPath').value;
+            const type = document.querySelector('input[name="indexType"]:checked').value;
+            if(!path) return alert("Please enter path.");
+            const btn = document.getElementById('idxBtn');
+            btn.innerText = "Indexing..."; btn.disabled = true;
+            try {
+                await fetch(`${API}/${type === 'image' ? 'build-image-index' : 'build-video-index'}`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({directory_path: path})
+                });
+                toggleModal();
+            } catch { alert("Error."); } finally { btn.innerText = "Start Indexing"; btn.disabled = false; }
+        }
+
+        window.onload = () => {
+            const saved = JSON.parse(localStorage.getItem('search_history') || '[]');
+            saved.forEach(q => renderHistoryItem(q));
+            toggleClearBtn();
+        };
+    </script>
+</body>
+</html>
